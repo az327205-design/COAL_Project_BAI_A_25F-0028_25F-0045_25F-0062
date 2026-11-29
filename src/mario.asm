@@ -3,7 +3,9 @@ jmp start
  
 %include "constants.inc"
 %include "variables.inc" 
-%include "sound.inc"          
+%include "sound.inc"    
+%include "video.inc"
+%include "level.inc"                
 
  
 start:
