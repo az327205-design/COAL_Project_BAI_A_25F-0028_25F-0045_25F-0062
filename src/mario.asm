@@ -7,6 +7,7 @@ jmp start
 %include "video.inc"
 %include "framebuf.inc"       
 %include "sprites.inc"
+%include "camera.inc"
 %include "level.inc"                
 
  
