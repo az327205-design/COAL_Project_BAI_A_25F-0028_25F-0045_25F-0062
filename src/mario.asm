@@ -5,6 +5,8 @@ jmp start
 %include "variables.inc" 
 %include "sound.inc"    
 %include "video.inc"
+%include "framebuf.inc"       
+%include "sprites.inc"
 %include "level.inc"                
 
  
