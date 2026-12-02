@@ -8,7 +8,9 @@ jmp start
 %include "framebuf.inc"       
 %include "sprites.inc"
 %include "camera.inc"
-%include "level.inc"                
+%include "level.inc"  
+%include "keyboard.inc"
+%include "timer.inc"      
 
  
 start:
