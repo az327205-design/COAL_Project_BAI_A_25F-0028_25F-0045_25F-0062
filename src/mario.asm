@@ -12,7 +12,8 @@ jmp start
 %include "timer.inc"          
 %include "physics.inc"       
 %include "collide.inc"       
-%include "sound.inc"          
+%include "sound.inc"  
+%include "enemies.inc"        
  
 start:
     mov ax, 4C00h              
