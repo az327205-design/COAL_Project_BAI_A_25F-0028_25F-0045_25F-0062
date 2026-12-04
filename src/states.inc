@@ -60,11 +60,11 @@ DrawStateBanner:
  
 .banner_win:
     mov si, str_win
-    mov bx, 136
+    mov bx, 104
     mov dx, 84
     call DrawString
-    mov si, str_restart
-    mov bx, 85
+    mov si, str_win_prompt
+    mov bx, 96
     mov dx, 100
     call DrawString
  
@@ -76,27 +76,38 @@ DrawStateBanner:
     pop ax
     ret
  
+enter_was_down db 0
+
 HandleNonPlayingState:
-    cmp byte [hud_dirty], 1
-    jne .chk_enter
-    mov byte [hud_dirty], 0
-    call UpdateTimerAndHUD
+    ; Keep the title/end-state banner visible every frame.
     call DrawStateBanner
     call FlipFullBuffer
- 
-.chk_enter:
+
+    ; Enter is handled on the press edge, not repeatedly while held.
     mov al, SC_ENTER
     call IsKeyDown
-    jz .hnps_done
- 
+    jnz .enter_held
+    mov byte [enter_was_down], 0
+    ret
+
+.enter_held:
+    cmp byte [enter_was_down], 1
+    je .hnps_done
+    mov byte [enter_was_down], 1
+
+    ; Enter on Level Complete or Game Over returns to the title.
     cmp byte [game_state], STATE_WIN
-    je .restart_level
+    je .return_to_title
+    cmp byte [game_state], STATE_GAMEOVER
+    je .return_to_title
+
+    ; Enter on the title starts a fresh game.
+    cmp byte [game_state], STATE_TITLE
+    jne .hnps_done
     mov word [score_lo], 0
     mov word [score_hi], 0
     mov byte [coins], 0
     mov byte [lives], START_LIVES
- 
-.restart_level:
     call ResetLevel
     mov byte [game_state], STATE_PLAYING
     mov byte [hud_dirty], 1
@@ -106,6 +117,12 @@ HandleNonPlayingState:
     call DrawEnemies
     call DrawMario
     call FlipFullBuffer
- 
+    jmp .hnps_done
+
+.return_to_title:
+    mov byte [game_state], STATE_TITLE
+    call DrawStateBanner
+    call FlipFullBuffer
+
 .hnps_done:
     ret

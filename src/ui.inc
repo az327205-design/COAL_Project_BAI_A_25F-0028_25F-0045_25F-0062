@@ -6,7 +6,8 @@ prev_hud_lives  db 0FFh
  
 str_title       db "SUPER MARIO DOS", 0
 str_start       db "PRESS ENTER TO START", 0
-str_win         db "YOU WIN!", 0
+str_win         db "LEVEL COMPLETE", 0
+str_win_prompt  db "PRESS ESC TO EXIT", 0
 str_gameover    db "GAME OVER", 0
 str_restart     db "PRESS ENTER TO PLAY AGAIN", 0
 str_hud_labels  db "SCORE       COINS   LIVES   TIME", 0
