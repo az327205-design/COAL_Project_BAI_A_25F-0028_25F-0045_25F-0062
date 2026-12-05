@@ -1,8 +1,8 @@
 [org 0x0100]
 jmp start                       
  
-%include "constants.inc"      
-%include "variables.inc"      
+%include "cons.inc"      
+%include "vars.inc"      
 %include "video.inc"          
 %include "framebuf.inc"       
 %include "level.inc"          
