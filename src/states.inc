@@ -1,4 +1,3 @@
-
 ResetLevel:
     mov word [time_left], LEVEL_TIME
     mov byte [sec_ticks], 0
@@ -38,7 +37,6 @@ DrawStateBanner:
     cmp byte [game_state], STATE_WIN
     je .banner_win
  
-    ; --- GAME OVER ---
     mov si, str_gameover
     mov bx, 133
     mov dx, 84
