@@ -34,8 +34,7 @@ CheckPause:
  
     mov al, SC_P
     call IsKeyDown
-    cmp al, 0
-    je .p_not_held           
+    jz .p_not_held           
  
     cmp byte [p_was_down], 1
     je .cp_done                 
