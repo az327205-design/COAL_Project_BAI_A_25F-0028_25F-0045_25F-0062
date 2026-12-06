@@ -1,40 +1,51 @@
 ; Name     : CheckMarioEnemyCollisions
-; Purpose  : checks overlap between Mario and active enemies:
-;            - Stomping from above defeats enemy & bounces Mario
-;            - Side hit shrinks Super Mario or kills Small Mario
-
+; Purpose  : handles stomps, Koopa shell kicks, and enemy side hits.
 CheckMarioEnemyCollisions:
     push ax
     push bx
     push cx
     push dx
     push si
- 
+
     cmp byte [game_state], STATE_PLAYING
     jne near .cmec_done
- 
+
     cmp word [invuln_timer], 0
     je .scan_enemies
     dec word [invuln_timer]
- 
+
 .scan_enemies:
     mov si, enemies
     mov cx, MAX_ENEMIES
 .col_loop:
     cmp byte [si + EN_TYPE], ENEMY_NONE
     je near .next_col
- 
+
+    ; Squished Goombas cannot hurt or be stomped again.
+    cmp byte [si + EN_TYPE], ENEMY_GOOMBA
+    jne .check_overlap
+    cmp byte [si + EN_STATE], ENS_FLAT
+    je near .next_col
+
+.check_overlap:
     mov ax, [mario_x]
     sub ax, [si + EN_X]
-    cmp ax, 12
+    ; Mario hitbox is X+2..X+13; enemy hitbox is X..X+15.
+    cmp ax, 14
     jge near .next_col
-    cmp ax, -12
+    cmp ax, -13
     jle near .next_col
 
-    mov dx, [mario_y]
-    shr dx, 8             
-    mov bx, [si + EN_Y]       
+    ; A freshly kicked or stomped shell must not hit Mario immediately.
+    cmp byte [si + EN_TYPE], ENEMY_SHELL
+    jne .check_vertical
+    cmp word [si + EN_VY], 0
+    jne near .next_col
 
+.check_vertical:
+    mov dx, [mario_y]
+    shr dx, 8
+    mov bx, [si + EN_Y]
     mov ax, bx
     sub ax, 14
     cmp dx, ax
@@ -43,20 +54,56 @@ CheckMarioEnemyCollisions:
     mov ax, dx
     sub ax, SMALL_H
     cmp byte [form], 0
-    je .chk_head
+    je .check_head
     sub ax, TILE_SIZE
-.chk_head:
+.check_head:
     cmp ax, bx
     jg near .next_col
 
+    ; A downward landing on an enemy or shell is a stomp.
     cmp word [mario_vy], 0
-    jle .hurt_mario        
+    jg .check_stomp_height
+    jmp near .side_contact
+.check_stomp_height:
     mov ax, bx
-    sub ax, 6              
+    sub ax, 6
     cmp dx, ax
-    jg .hurt_mario              
+    jle .do_stomp
+    jmp near .side_contact
+.do_stomp:
 
-    mov byte [si + EN_TYPE], ENEMY_NONE
+    cmp byte [si + EN_TYPE], ENEMY_GOOMBA
+    je .stomp_goomba
+    cmp byte [si + EN_TYPE], ENEMY_KOOPA
+    je .stomp_koopa
+    cmp byte [si + EN_TYPE], ENEMY_SHELL
+    je .stomp_shell
+    jmp .next_col
+
+.stomp_goomba:
+    mov byte [si + EN_STATE], ENS_FLAT
+    mov word [si + EN_SPEED], 0
+    mov byte [si + EN_TIMER], 0
+    mov word [si + EN_VY], FLAT_FRAMES
+    jmp .finish_stomp
+
+.stomp_koopa:
+    ; Koopa becomes a stationary shell instead of disappearing.
+    mov byte [si + EN_TYPE], ENEMY_SHELL
+    mov byte [si + EN_STATE], ENS_SHELL_STILL
+    mov word [si + EN_SPEED], 0
+    mov byte [si + EN_TIMER], 0
+    mov word [si + EN_VY], 0
+    jmp .finish_stomp
+
+.stomp_shell:
+    ; Jumping on a moving shell stops it; a still shell stays still.
+    mov byte [si + EN_STATE], ENS_SHELL_STILL
+    mov word [si + EN_SPEED], 0
+    mov byte [si + EN_TIMER], 0
+    mov word [si + EN_VY], KICK_GRACE
+
+.finish_stomp:
     mov word [mario_vy], STOMP_BOUNCE
     mov byte [on_ground], 0
     mov byte [pose], 2
@@ -78,12 +125,39 @@ CheckMarioEnemyCollisions:
     call AddScore
     inc byte [stomp_chain]
     pop bx
-    jmp .next_col
- 
+    jmp near .next_col
+
+.side_contact:
+    ; Touching a stationary shell kicks it away from Mario.
+    cmp byte [si + EN_TYPE], ENEMY_SHELL
+    jne .hurt_mario
+    cmp byte [si + EN_STATE], ENS_SHELL_STILL
+    jne .hurt_mario
+
+    mov ax, [mario_x]
+    cmp ax, [si + EN_X]
+    jae .kick_left
+    mov byte [si + EN_DIR], 0
+    jmp .kick_shell
+.kick_left:
+    mov byte [si + EN_DIR], 1
+.kick_shell:
+    mov byte [si + EN_STATE], ENS_SHELL_SLIDE
+    mov word [si + EN_SPEED], SHELL_SPEED
+    mov byte [si + EN_TIMER], 0
+    mov word [si + EN_VY], KICK_GRACE
+    mov ax, PTS_KICK
+    xor dx, dx
+    call AddScore
+    push si
+    mov si, sfx_stomp
+    call PlaySound
+    pop si
+    jmp near .next_col
+
 .hurt_mario:
     cmp word [invuln_timer], 0
     jne .next_col
-
     cmp byte [form], 0
     je .fatal_hit
     mov byte [form], 0
@@ -94,16 +168,16 @@ CheckMarioEnemyCollisions:
     call PlaySound
     pop si
     jmp .next_col
- 
+
 .fatal_hit:
     call KillMario
     jmp .cmec_done
- 
+
 .next_col:
     add si, EN_SIZE
     dec cx
     jnz near .col_loop
- 
+
 .cmec_done:
     pop si
     pop dx
@@ -111,36 +185,32 @@ CheckMarioEnemyCollisions:
     pop bx
     pop ax
     ret
- 
 
 ; Name     : CheckFlagpoleWin
 ; Purpose  : checks if Mario reached the flagpole (TILE_FLAG)
 ;            and sets game_state = STATE_WIN
-
 CheckFlagpoleWin:
     push ax
     push bx
     push dx
     push si
- 
+
     cmp byte [game_state], STATE_PLAYING
     jne .cfw_done
- 
+
     mov bx, [mario_x]
-    add bx, 8          
+    add bx, 8
     mov dx, [mario_y]
     shr dx, 8
-    sub dx, 8            
- 
-    shr bx, 4                
-    shr dx, 4            
+    sub dx, 8
+    shr bx, 4
+    shr dx, 4
     cmp bx, MAP_COLS
     jge .cfw_done
     cmp dx, MAP_ROWS
     jge .cfw_done
- 
-    call MapIndex              
- 
+
+    call MapIndex
     cmp byte [map_working + bx], TILE_FLAG
     jne .cfw_done
 
@@ -151,7 +221,7 @@ CheckFlagpoleWin:
     call PlaySound
     call AddTimeBonus
     mov byte [game_state], STATE_WIN
- 
+
 .cfw_done:
     pop si
     pop dx
