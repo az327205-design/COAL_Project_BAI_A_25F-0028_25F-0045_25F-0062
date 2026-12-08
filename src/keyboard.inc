@@ -129,6 +129,9 @@ InstallHandlers:
     mov ax, 2508h              
     mov dx, TimerISR
     int 21h
+
+    mov ax, PIT_DIVISOR         ; run the timer at FRAME_RATE Hz
+    call SetTimerRate
     sti
  
     pop es
@@ -150,6 +153,9 @@ RestoreHandlers:
     push ds
  
     cli
+    xor ax, ax                  ; timer back to the BIOS default rate
+    call SetTimerRate
+
     mov dx, [cs:old_int09]
     mov ds, [cs:old_int09 + 2]
     mov ax, 2509h

@@ -97,7 +97,15 @@ CheckMarioEnemyCollisions:
     jmp .finish_stomp
 
 .stomp_shell:
-    ; Jumping on a moving shell stops it; a still shell stays still.
+    ; Jumping on a still shell kicks it away (+400, no stomp chain);
+    ; jumping on a moving shell stops it.
+    cmp byte [si + EN_STATE], ENS_SHELL_STILL
+    jne .stop_sliding_shell
+    mov word [mario_vy], STOMP_BOUNCE
+    mov byte [on_ground], 0
+    mov byte [pose], 2
+    jmp near .side_contact
+.stop_sliding_shell:
     mov byte [si + EN_STATE], ENS_SHELL_STILL
     mov word [si + EN_SPEED], 0
     mov byte [si + EN_TIMER], 0

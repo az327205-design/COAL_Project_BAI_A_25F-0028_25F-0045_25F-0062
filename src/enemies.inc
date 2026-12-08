@@ -182,9 +182,7 @@ UpdateEnemies:
     jmp .after_move
 .left_blocked:
     mov [si + EN_X], di             ; do not leave the enemy inside the wall
-    cmp byte [si + EN_TYPE], ENEMY_SHELL
-    je .stop_shell
-    mov byte [si + EN_DIR], 0
+    mov byte [si + EN_DIR], 0       ; bounce (shells too) instead of stopping
     jmp .after_move
 
 .move_right:
@@ -209,16 +207,8 @@ UpdateEnemies:
     jmp .after_move
 .right_blocked:
     mov [si + EN_X], di             ; do not leave the enemy inside the wall
-    cmp byte [si + EN_TYPE], ENEMY_SHELL
-    je .stop_shell
-    mov byte [si + EN_DIR], 1
+    mov byte [si + EN_DIR], 1       ; bounce (shells too) instead of stopping
     jmp .after_move
-
-.stop_shell:
-    mov byte [si + EN_STATE], ENS_SHELL_STILL
-    mov word [si + EN_SPEED], 0
-    mov byte [si + EN_TIMER], 0
-    jmp near .next_enemy
 
 .after_move:
     cmp byte [si + EN_TYPE], ENEMY_SHELL
