@@ -21,12 +21,25 @@ GameMain:
     call WaitNextFrame
     call UpdateSound
     call CheckPause
-    cmp byte [game_state], STATE_PAUSED
-    je near .game_loop
- 
+
+    ; Esc: on the title screen it quits to DOS; anywhere else (playing,
+    ; paused, end screens) it returns to the title. Handled on the press edge.
     mov al, SC_ESC
     call IsKeyDown
-    jnz near .exit_game
+    jz .esc_up
+    cmp byte [esc_was_down], 1
+    je .after_esc
+    mov byte [esc_was_down], 1
+    cmp byte [game_state], STATE_TITLE
+    je near .exit_game
+    call GoToTitle
+    jmp .game_loop
+.esc_up:
+    mov byte [esc_was_down], 0
+.after_esc:
+
+    cmp byte [game_state], STATE_PAUSED
+    je near .game_loop
  
     cmp byte [game_state], STATE_PLAYING
     je .active_frame

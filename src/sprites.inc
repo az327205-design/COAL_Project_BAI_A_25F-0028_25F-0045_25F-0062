@@ -530,7 +530,11 @@ EraseEnemies:
     push cx
     push si
     mov bx, [si + EN_X]
-    shr bx, 4                  
+    sub bx, 8                   ; cover the previous position of fast shells
+    jns .ee_x_ok
+    xor bx, bx
+.ee_x_ok:
+    shr bx, 4
     mov di, [si + EN_Y]
     sub di, 16
     shr di, 4                   
@@ -546,7 +550,7 @@ EraseEnemies:
     shl dx, 4                  
  
     push bx
-    mov cl, 2                  
+    mov cl, 3                  
 .ee_c:
     cmp bx, MAP_COLS
     jge .ee_next_r

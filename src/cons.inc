@@ -95,6 +95,9 @@ STOMP_MAX       EQU 10
 ; ---- timings ----
 FRAME_RATE      EQU 30
 TICKS_PER_SEC   EQU FRAME_RATE
+PIT_DIVISOR     EQU 1193182 / FRAME_RATE   ; timer 0 divisor for FRAME_RATE ticks per second
+BIOS_STEP       EQU 3                      ; BIOS clock gets 3 of every 5 ticks
+BIOS_DIV        EQU 5                      ;   (about 18.2 / 30)
 INVULN_FRAMES   EQU 2*FRAME_RATE
 FLAT_FRAMES     EQU FRAME_RATE
 KICK_GRACE      EQU 8
