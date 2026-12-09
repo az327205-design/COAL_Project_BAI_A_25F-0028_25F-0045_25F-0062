@@ -4,7 +4,29 @@ ResetLevel:
     call ResetMap
     call InitMario
     call InitEnemies
+    mov byte [hud_dirty], 1
     ret
+
+; Name     : GoToTitle
+; Purpose  : abandons the current game (Esc) and shows the title screen
+; Inputs   : none
+; Outputs  : level reset, game_state = STATE_TITLE, title screen drawn
+; Changes  : none
+
+GoToTitle:
+    call StopSound
+    call ResetLevel
+    mov byte [game_state], STATE_TITLE
+    mov byte [hud_dirty], 1
+    call UpdateTimerAndHUD
+    call RenderLevel
+    call DrawEnemies
+    call DrawMario
+    call DrawStateBanner
+    call FlipFullBuffer
+    ret
+
+esc_was_down db 0
  
 DrawStateBanner:
     push ax

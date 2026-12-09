@@ -90,7 +90,7 @@ KillMario:
     pop si
     dec byte [lives]              
     jz .game_over                   
-    call InitMario                  
+    call ResetLevel                 ; map, enemies, clock and Mario start again
     ret
 .game_over:
     mov byte [game_state], STATE_GAMEOVER ; switch to Game Over state
