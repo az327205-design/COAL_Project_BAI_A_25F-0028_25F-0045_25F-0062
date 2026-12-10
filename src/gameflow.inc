@@ -22,8 +22,8 @@ GameMain:
     call UpdateSound
     call CheckPause
 
-    ; Esc: on the title screen it quits to DOS; anywhere else (playing,
-    ; paused, end screens) it returns to the title. Handled on the press edge.
+    ; Esc: on the title and Level Complete screens it quits to DOS; anywhere
+    ; else (playing, paused, game over) it returns to the title. Handled on the press edge.
     mov al, SC_ESC
     call IsKeyDown
     jz .esc_up
@@ -32,6 +32,8 @@ GameMain:
     mov byte [esc_was_down], 1
     cmp byte [game_state], STATE_TITLE
     je near .exit_game
+    cmp byte [game_state], STATE_WIN       ; Level Complete screen says
+    je near .exit_game                     ; "PRESS ESC TO EXIT"
     call GoToTitle
     jmp .game_loop
 .esc_up:
