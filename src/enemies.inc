@@ -137,7 +137,7 @@ UpdateEnemies:
     cmp byte [si + EN_TYPE], ENEMY_MUSHROOM
     je near .update_mushroom
     cmp byte [si + EN_TYPE], ENEMY_SHELL
-    jne .check_visibility
+    jne near .check_visibility
     cmp byte [si + EN_STATE], ENS_SHELL_STILL
     je near .next_enemy
 
@@ -214,9 +214,9 @@ UpdateEnemies:
 
 .after_move:
     cmp byte [si + EN_TYPE], ENEMY_SHELL
-    jne .next_enemy
+    jne near .next_enemy
     cmp byte [si + EN_STATE], ENS_SHELL_SLIDE
-    jne .next_enemy
+    jne near .next_enemy
     call ShellHitEnemies
     jmp near .next_enemy
 
