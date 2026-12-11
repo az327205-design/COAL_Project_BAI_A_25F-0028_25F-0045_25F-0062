@@ -134,6 +134,8 @@ UpdateEnemies:
     jmp near .next_enemy
 
 .check_shell:
+    cmp byte [si + EN_TYPE], ENEMY_MUSHROOM
+    je near .update_mushroom
     cmp byte [si + EN_TYPE], ENEMY_SHELL
     jne .check_visibility
     cmp byte [si + EN_STATE], ENS_SHELL_STILL
@@ -218,6 +220,51 @@ UpdateEnemies:
     call ShellHitEnemies
     jmp near .next_enemy
 
+.update_mushroom:
+    ; Mushroom: walks 1 pixel per frame, turns at walls, falls off edges.
+    mov ax, [si + EN_X]
+    mov bx, [camera_x]
+    sub bx, LEFT_BEHIND
+    cmp ax, bx
+    jl near .remove_enemy
+    mov bx, [camera_x]
+    add bx, SCREEN_W + 48
+    cmp ax, bx
+    jg near .next_enemy
+    mov di, [si + EN_X]
+    cmp byte [si + EN_DIR], 1
+    je .mu_left
+    inc word [si + EN_X]
+    mov bx, [si + EN_X]
+    add bx, 16
+    jmp .mu_wall
+.mu_left:
+    dec word [si + EN_X]
+    mov bx, [si + EN_X]
+    dec bx
+.mu_wall:
+    mov dx, [si + EN_Y]
+    sub dx, 8
+    call CheckPixelSolid
+    jnc .mu_gravity
+    mov [si + EN_X], di             ; blocked: undo the step and turn around
+    xor byte [si + EN_DIR], 1
+.mu_gravity:
+    push cx
+    mov cx, 3                       ; fall up to 3 pixels per frame
+.mu_fall:
+    mov bx, [si + EN_X]
+    add bx, 8
+    mov dx, [si + EN_Y]
+    inc dx
+    call CheckPixelSolid
+    jc .mu_land
+    inc word [si + EN_Y]
+    loop .mu_fall
+.mu_land:
+    pop cx
+    cmp word [si + EN_Y], PIT_Y
+    jl near .next_enemy
 .remove_enemy:
     mov byte [si + EN_TYPE], ENEMY_NONE
 

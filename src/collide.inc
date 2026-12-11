@@ -60,6 +60,22 @@ CheckMarioEnemyCollisions:
     cmp ax, bx
     jg near .next_col
 
+    ; Touching a mushroom collects it: Small becomes Super, +1000 points.
+    cmp byte [si + EN_TYPE], ENEMY_MUSHROOM
+    jne .not_mushroom
+    mov byte [si + EN_TYPE], ENEMY_NONE
+    mov byte [form], 1
+    mov byte [hp], MAX_HP
+    mov byte [need_redraw], 1       ; redraw so the collected mushroom disappears
+    push si
+    mov si, sfx_powerup
+    call PlaySound
+    pop si
+    mov ax, PTS_MUSHROOM
+    xor dx, dx
+    call AddScore
+    jmp near .next_col
+.not_mushroom:
     ; A downward landing on an enemy or shell is a stomp.
     cmp word [mario_vy], 0
     jg .check_stomp_height
