@@ -391,6 +391,8 @@ DrawEnemies:
     je .draw_koopa
     cmp al, ENEMY_SHELL
     je .draw_shell
+    cmp al, ENEMY_MUSHROOM
+    je .draw_mushroom
     jmp .next_enemy
  
 .draw_goomba:
@@ -409,6 +411,11 @@ DrawEnemies:
     call DrawSprite16
     jmp .next_enemy
  
+.draw_mushroom:
+    mov si, spr_mushroom
+    xor al, al
+    call DrawSprite16
+    jmp .next_enemy
 .draw_shell:
     mov si, spr_koopa_shell
     xor al, al

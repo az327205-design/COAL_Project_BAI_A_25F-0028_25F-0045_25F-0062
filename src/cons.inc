@@ -123,6 +123,7 @@ ENEMY_NONE      EQU 0
 ENEMY_GOOMBA    EQU 1
 ENEMY_KOOPA     EQU 2
 ENEMY_SHELL     EQU 3
+ENEMY_MUSHROOM  EQU 4          ; power-up item stored in the enemy table
  
 ; ---- enemy states ----
 ENS_WAIT        EQU 0
